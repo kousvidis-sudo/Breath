@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Breath" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-512.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <title>Breath</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121923;
+      --surface-2: #182230;
+      --surface-3: #1f2c3d;
+      --border: #263447;
+      --border-strong: #3b4f6b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --ok: #22c55e;
+      --ok-bg: #14532d;
+      --warn: #f59e0b;
+      --warn-bg: #78350f;
+      --crit: #ef4444;
+      --crit-bg: #7f1d1d;
+      --accent: #38bdf8;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .app {
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: calc(6px + var(--safe-top)) 8px calc(8px + var(--safe-bottom)) 8px;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 10px;
+      min-height: 44px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f291e;
+      border: 1px solid var(--ok);
+      border-radius: 6px;
+      color: var(--ok);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .wake-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-dim);
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .wake-badge.active {
+      border-color: var(--ok);
+      background: #0f291e;
+      color: var(--ok);
+    }
+
+    .mute-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .mute-btn.ringing {
+      background: var(--crit);
+      border-color: #fca5a5;
+      color: #ffffff;
+      animation: pulse-bg 0.7s infinite alternate;
+    }
+
+    .mute-btn.silenced {
+      background: var(--warn-bg);
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      min-width: 64px;
+      text-align: right;
+    }
+
+    /* Timers Area (Dominant ~60-65%) */
+    .timers {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .team-card {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .team-card.selected {
+      border-color: var(--accent);
+      background: #141d29;
+    }
+
+    .team-card.state-warn {
+      border-color: var(--warn);
+    }
+
+    .team-card.state-crit {
+      border-color: var(--crit);
+      animation: crit-border 0.65s infinite alternate;
+    }
+
+    .card-top {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .card-id {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .team-label {
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .team-names {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .status-pill.running {
+      background: #0f291e;
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .status-pill.paused {
+      background: #1e293b;
+      border-color: #64748b;
+      color: #e2e8f0;
+    }
+
+    .status-pill.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+
+    .status-pill.crit {
+      background: var(--crit-bg);
+      border-color: var(--crit);
+      color: #fecaca;
+    }
+
+    .checkin-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      min-height: 30px;
+      border-radius: 6px;
+      border: 1px solid #38bdf8;
+      background: #0c2231;
+      color: #bae6fd;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .checkin-btn:active {
+      background: #133852;
+    }
+
+    .timer-center {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .countdown {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(2.5rem, min(14vw, 9.8dvh), 5.6rem);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: 0.03em;
+      color: var(--ok);
+      text-align: center;
+    }
+
+    .countdown.idle {
+      color: var(--text);
+    }
+
+    .countdown.warn {
+      color: var(--warn);
+    }
+
+    .countdown.crit {
+      color: var(--crit);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .meta-chip {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(0.72rem, 2.8vw, 0.86rem);
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .meta-chip strong {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    /* Progress bar — NO label above it, value centered inside via linear-gradient */
+    .bar-track {
+      flex: 0 0 auto;
+      height: clamp(26px, 4.2dvh, 36px);
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(0.84rem, 3.2vw, 1.02rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.8);
+      background: #1a2433;
+    }
+
+    /* Unified Compact Control Box */
+    .controls {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-3);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .tab-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex: 0 0 9px;
+    }
+
+    .tab-dot.running { background: var(--ok); }
+    .tab-dot.warn { background: var(--warn); }
+    .tab-dot.crit { background: var(--crit); }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .name-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .name-input:focus {
+      border-color: var(--accent);
+    }
+
+    .name-input:disabled {
+      opacity: 0.65;
+    }
+
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .param-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 4px 5px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .param-box.locked {
+      opacity: 0.6;
+    }
+
+    .param-title {
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 32px;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .step-btn {
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .step-btn:active:not(:disabled) {
+      background: #2f435d;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .param-val {
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.96rem;
+      font-weight: 900;
+      text-align: center;
+      outline: none;
+      padding: 0;
+      -moz-appearance: textfield;
+    }
+
+    .param-val::-webkit-outer-spin-button,
+    .param-val::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .presets-row {
+      display: grid;
+      grid-template-columns: auto repeat(3, 1fr);
+      align-items: center;
+      gap: 5px;
+    }
+
+    .presets-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+
+    .preset-btn {
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: #0c2231;
+      color: #bae6fd;
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 0.9fr;
+      gap: 6px;
+    }
+
+    .act-btn {
+      height: 46px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .act-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-start {
+      background: #15803d;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+
+    .btn-start:active:not(:disabled) {
+      background: #166534;
+    }
+
+    .btn-pause {
+      background: #92400e;
+      border-color: #f59e0b;
+      color: #fef3c7;
+    }
+
+    .btn-pause:active:not(:disabled) {
+      background: #78350f;
+    }
+
+    .btn-reset {
+      background: #271519;
+      border-color: #991b1b;
+      color: #fecaca;
+    }
+
+    .btn-reset:active:not(:disabled) {
+      background: #450a0a;
+    }
+
+    /* Bottom Utility Bar */
+    .bottom-bar {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .util-btn {
+      height: 44px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .util-btn:active {
+      background: var(--surface-3);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 8, 12, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86dvh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .modal-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-foot {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .modal-foot .act-btn {
+      flex: 1;
+      height: 44px;
+      font-size: 0.84rem;
+    }
+
+    .btn-neutral {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    /* Check-in controls */
+    .checkin-readout {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: var(--accent);
+      padding: 8px 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .checkin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .ci-step {
+      height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .ci-step:active {
+      background: #2f435d;
+    }
+
+    .ci-info {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Sound modal */
+    .profile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .profile-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+
+    .profile-item.selected {
+      border-color: var(--accent);
+      background: #0c2231;
+    }
+
+    .profile-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .profile-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .setting-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 58%;
+    }
+
+    .range-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .range-val {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      font-weight: 800;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .toggle-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-btn.on {
+      border-color: var(--ok);
+      background: #0f291e;
+      color: var(--ok);
+    }
+
+    .test-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .test-btn {
+      height: 46px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .test-btn-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+
+    .test-btn-crit {
+      background: var(--crit-bg);
+      border-color: var(--crit);
+      color: #fecaca;
+    }
+
+    .test-btn.active {
+      background: #334155;
+      border-color: #f8fafc;
+      color: #ffffff;
+    }
+
+    /* History table */
+    .history-empty {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hist-item {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .hist-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .hist-evt-warn { color: var(--warn); }
+    .hist-evt-crit { color: var(--crit); }
+    .hist-evt-ok { color: var(--ok); }
+    .hist-evt-ci { color: var(--accent); }
+
+    .hist-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .confirm-msg {
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: var(--text);
+      text-align: center;
+      padding: 6px 2px;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @keyframes pulse-bg {
+      from { background: #b91c1c; }
+      to { background: #ef4444; }
+    }
+
+    @keyframes crit-border {
+      from { border-color: #7f1d1d; background: #1a1012; }
+      to { border-color: #ef4444; background: #261215; }
+    }
+
+    /* Compact screens */
+    @media (max-height: 700px) {
+      .app { gap: 4px; padding: calc(4px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)) 6px; }
+      .header { min-height: 38px; padding: 4px 8px; }
+      .team-card { padding: 6px 8px; gap: 3px; }
+      .countdown { font-size: clamp(2.1rem, min(12vw, 8.6dvh), 4.2rem); }
+      .controls { padding: 5px; gap: 4px; }
+      .tab-btn { height: 32px; font-size: 0.82rem; }
+      .name-input { height: 30px; font-size: 0.8rem; }
+      .step-btn, .param-val { height: 30px; }
+      .preset-btn { height: 24px; }
+      .act-btn { height: 38px; font-size: 0.8rem; }
+      .util-btn { height: 38px; font-size: 0.68rem; }
+    }
+
+    @media (max-height: 600px) {
+      .countdown { font-size: clamp(1.85rem, 7.6dvh, 3.2rem); }
+      .bar-track { height: 22px; font-size: 0.78rem; }
+      .presets-row { gap: 4px; }
+    }
+
+    @media (max-width: 360px) {
+      .stepper { grid-template-columns: 28px minmax(0, 1fr) 28px; }
+      .step-btn { font-size: 1rem; }
+      .param-val { font-size: 0.86rem; }
+      .util-btn { font-size: 0.64rem; }
+      .team-names { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="5" width="10" height="16" rx="4"></rect>
+            <path d="M10 5V3h4v2"></path>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+          </svg>
+        </div>
+        <span class="brand-title">Breath</span>
+      </div>
+      <div class="header-right">
+        <span id="wakeBadge" class="wake-badge" title="Διατήρηση οθόνης ενεργής">☀</span>
+        <button id="muteBtn" type="button" class="mute-btn" title="Σίγαση συναγερμού">ΗΧΟΣ</button>
+        <span id="liveClock" class="clock">--:--:--</span>
+      </div>
+    </header>
+
+    <!-- Dominant Timers -->
+    <main class="timers">
+      <section id="card-0" class="team-card selected" data-team="0">
+        <div class="card-top">
+          <div class="card-id">
+            <span class="team-label">ΟΜΑΔΑ 1</span>
+            <span id="names-0" class="team-names"></span>
+          </div>
+          <div class="card-actions">
+            <span id="status-0" class="status-pill">ΑΝΑΜΟΝΗ</span>
+            <button type="button" class="checkin-btn" data-checkin="0">📻 CHECK-IN</button>
+          </div>
+        </div>
+        <div class="timer-center">
+          <div id="countdown-0" class="countdown idle">45:00</div>
+          <div class="meta-row">
+            <span class="meta-chip">⏱ ΧΡΗΣΗ: <strong id="elapsed-0">00:00</strong></span>
+            <span class="meta-chip">ΑΡΧΙΚΗ: <strong id="initial-0">300 bar</strong></span>
+          </div>
+        </div>
+        <div id="bar-0" class="bar-track">300 bar (100%)</div>
+      </section>
+
+      <section id="card-1" class="team-card" data-team="1">
+        <div class="card-top">
+          <div class="card-id">
+            <span class="team-label">ΟΜΑΔΑ 2</span>
+            <span id="names-1" class="team-names"></span>
+          </div>
+          <div class="card-actions">
+            <span id="status-1" class="status-pill">ΑΝΑΜΟΝΗ</span>
+            <button type="button" class="checkin-btn" data-checkin="1">📻 CHECK-IN</button>
+          </div>
+        </div>
+        <div class="timer-center">
+          <div id="countdown-1" class="countdown idle">45:00</div>
+          <div class="meta-row">
+            <span class="meta-chip">⏱ ΧΡΗΣΗ: <strong id="elapsed-1">00:00</strong></span>
+            <span class="meta-chip">ΑΡΧΙΚΗ: <strong id="initial-1">300 bar</strong></span>
+          </div>
+        </div>
+        <div id="bar-1" class="bar-track">300 bar (100%)</div>
+      </section>
+    </main>
+
+    <!-- Unified Compact Controls -->
+    <section class="controls">
+      <div class="tabs">
+        <button id="tab-0" type="button" class="tab-btn active" data-select="0">
+          <span id="dot-0" class="tab-dot"></span>
+          <span>ΟΜΑΔΑ 1</span>
+        </button>
+        <button id="tab-1" type="button" class="tab-btn" data-select="1">
+          <span id="dot-1" class="tab-dot"></span>
+          <span>ΟΜΑΔΑ 2</span>
+        </button>
+      </div>
+
+      <div class="name-row">
+        <input id="inputNames" type="text" class="name-input" placeholder="Ονόματα ομάδας (προαιρετικό)" maxlength="60" autocomplete="off" />
+      </div>
+
+      <div class="params-grid">
+        <div id="boxBottle" class="param-box">
+          <div class="param-title">ΦΙΑΛΗ (L)</div>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step="bottleL" data-dir="-1">−</button>
+            <input id="inputBottle" type="number" inputmode="numeric" class="param-val" min="1" max="20" step="1" value="6" />
+            <button type="button" class="step-btn" data-step="bottleL" data-dir="1">+</button>
+          </div>
+        </div>
+
+        <div id="boxPressure" class="param-box">
+          <div class="param-title">ΠΙΕΣΗ (bar)</div>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step="currentBar" data-dir="-1">−</button>
+            <input id="inputPressure" type="number" inputmode="numeric" class="param-val" min="0" max="400" step="1" value="300" />
+            <button type="button" class="step-btn" data-step="currentBar" data-dir="1">+</button>
+          </div>
+        </div>
+
+        <div id="boxFlow" class="param-box">
+          <div class="param-title">ΡΟΗ (L/min)</div>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step="flowLpm" data-dir="-1">−</button>
+            <input id="inputFlow" type="number" inputmode="numeric" class="param-val" min="10" max="150" step="1" value="40" />
+            <button type="button" class="step-btn" data-step="flowLpm" data-dir="1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets-row">
+        <span class="presets-label">ΡΟΗ L/min:</span>
+        <button type="button" class="preset-btn" data-preset="40">40</button>
+        <button type="button" class="preset-btn" data-preset="50">50</button>
+        <button type="button" class="preset-btn" data-preset="60">60</button>
+      </div>
+
+      <div class="action-row">
+        <button id="btnStart" type="button" class="act-btn btn-start">ΕΝΑΡΞΗ</button>
+        <button id="btnPause" type="button" class="act-btn btn-pause">ΠΑΥΣΗ</button>
+        <button id="btnReset" type="button" class="act-btn btn-reset">RESET</button>
+      </div>
+    </section>
+
+    <!-- Bottom Utility Bar -->
+    <footer class="bottom-bar">
+      <button id="btnHistory" type="button" class="util-btn">ΙΣΤΟΡΙΚΟ</button>
+      <button id="btnExport" type="button" class="util-btn">EXCEL (.CSV)</button>
+      <button id="btnSound" type="button" class="util-btn">ΔΟΚΙΜΗ ΗΧΟΥ</button>
+    </footer>
+  </div>
+
+  <!-- Confirmation Modal (Pause / Reset / Clear History) -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="confirmTitle" class="modal-title">ΕΠΙΒΕΒΑΙΩΣΗ</span>
+        <button type="button" class="modal-close" data-close="confirmModal">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-msg"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="confirmCancel" type="button" class="act-btn btn-neutral">ΑΚΥΡΩΣΗ</button>
+        <button id="confirmOk" type="button" class="act-btn btn-reset">ΕΠΙΒΕΒΑΙΩΣΗ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Radio Check-In Modal -->
+  <div id="checkinModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="checkinTitle" class="modal-title">CHECK-IN ΠΙΕΣΗΣ</span>
+        <button type="button" class="modal-close" data-close="checkinModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="checkinValue" class="checkin-readout">200 bar</div>
+        <div class="checkin-grid">
+          <button type="button" class="ci-step" data-ci="-10">−10</button>
+          <button type="button" class="ci-step" data-ci="-1">−1</button>
+          <button type="button" class="ci-step" data-ci="1">+1</button>
+          <button type="button" class="ci-step" data-ci="10">+10</button>
+        </div>
+        <p id="checkinInfo" class="ci-info"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="act-btn btn-neutral" data-close="checkinModal">ΑΚΥΡΩΣΗ</button>
+        <button id="checkinApply" type="button" class="act-btn btn-start">ΕΦΑΡΜΟΓΗ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">ΙΣΤΟΡΙΚΟ ΣΥΜΒΑΝΤΩΝ</span>
+        <button type="button" class="modal-close" data-close="historyModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="historyContainer"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="historyClearBtn" type="button" class="act-btn btn-reset">ΕΚΚΑΘΑΡΙΣΗ</button>
+        <button type="button" class="act-btn btn-neutral" data-close="historyModal">ΚΛΕΙΣΙΜΟ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sound Settings & Test Modal -->
+  <div id="soundModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">ΗΧΟΣ &amp; ΔΟΚΙΜΗ ΣΥΝΑΓΕΡΜΟΥ</span>
+        <button type="button" class="modal-close" data-close="soundModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="profile-list">
+          <button type="button" class="profile-item" data-profile="pass">
+            <div>
+              <div class="profile-name">1. Σειρήνα Πριόνι (PASS)</div>
+              <div class="profile-desc">Διαπεραστική σάρωση 1.6–3.4 kHz με παραμόρφωση</div>
+            </div>
+            <span class="profile-check"></span>
+          </button>
+          <button type="button" class="profile-item" data-profile="tritone">
+            <div>
+              <div class="profile-name">2. Ασύμφωνο Τρίτονο (Διάβολος)</div>
+              <div class="profile-desc">Συγκρουόμενες συχνότητες μέγιστης ενόχλησης</div>
+            </div>
+            <span class="profile-check"></span>
+          </button>
+          <button type="button" class="profile-item" data-profile="pulse">
+            <div>
+              <div class="profile-name">3. Τσιριχτός Παλμός (3.2 kHz)</div>
+              <div class="profile-desc">Κοφτοί παλμοί στην αιχμή ευαισθησίας του αυτιού</div>
+            </div>
+            <span class="profile-check"></span>
+          </button>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label">Ένταση ήχου</span>
+          <div class="range-wrap">
+            <input id="volumeSlider" type="range" min="50" max="100" step="5" value="100" />
+            <span id="volumeVal" class="range-val">100%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label">Δόνηση κινητού</span>
+          <button id="vibToggle" type="button" class="toggle-btn on">ΕΝΕΡΓΗ</button>
+        </div>
+
+        <div class="test-btns">
+          <button id="testWarnBtn" type="button" class="test-btn test-btn-warn">ΔΟΚΙΜΗ 100 BAR</button>
+          <button id="testCritBtn" type="button" class="test-btn test-btn-crit">ΔΟΚΙΜΗ 50 BAR</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="act-btn btn-neutral" data-close="soundModal">ΚΛΕΙΣΙΜΟ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'breath_app_state_v2';
+      const MAX_HISTORY = 300;
+      const WARN_BAR = 100;
+      const CRIT_BAR = 50;
+
+      const DEFAULT_TEAM = (id) => ({
+        id,
+        name: `ΟΜΑΔΑ ${id}`,
+        names: '',
+        bottleL: 6,
+        currentBar: 300,
+        initialBar: 300,
+        flowLpm: 40,
+        status: 'idle', // 'idle' | 'running' | 'paused'
+        hasStarted: false,
+        elapsedSec: 0,
+        lastTickMs: 0,
+        alert100Fired: false,
+        alert50Fired: false
+      });
+
+      const DEFAULT_STATE = () => ({
+        selectedTeam: 0,
+        teams: [DEFAULT_TEAM(1), DEFAULT_TEAM(2)],
+        history: [],
+        sound: {
+          profile: 'pass', // 'pass' | 'tritone' | 'pulse'
+          volume: 100,     // 50..100
+          vibration: true
+        },
+        mutedLevel: null   // null | 'warn' | 'crit'
+      });
+
+      let state = loadState();
+      let wakeLockSentinel = null;
+      let confirmCallback = null;
+      let checkinTeamIdx = 0;
+      let checkinBarVal = 200;
+      let toastTimer = null;
+      let testStopTimer = null;
+      let testActiveLevel = null; // null | 'warn' | 'crit'
+
+      // Safe localStorage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return DEFAULT_STATE();
+          const parsed = JSON.parse(raw);
+          const base = DEFAULT_STATE();
+          if (parsed && Array.isArray(parsed.teams) && parsed.teams.length === 2) {
+            base.teams = parsed.teams.map((t, idx) => Object.assign(DEFAULT_TEAM(idx + 1), t));
+          }
+          if (parsed && typeof parsed.selectedTeam === 'number' && (parsed.selectedTeam === 0 || parsed.selectedTeam === 1)) {
+            base.selectedTeam = parsed.selectedTeam;
+          }
+          if (parsed && Array.isArray(parsed.history)) {
+            base.history = parsed.history.slice(0, MAX_HISTORY);
+          }
+          if (parsed && parsed.sound) {
+            const prof = parsed.sound.profile;
+            if (prof === 'pass' || prof === 'tritone' || prof === 'pulse') {
+              base.sound.profile = prof;
+            }
+            if (typeof parsed.sound.volume === 'number') {
+              base.sound.volume = Math.max(50, Math.min(100, Math.round(parsed.sound.volume)));
+            }
+            if (typeof parsed.sound.vibration === 'boolean') {
+              base.sound.vibration = parsed.sound.vibration;
+            }
+          }
+          if (parsed && (parsed.mutedLevel === 'warn' || parsed.mutedLevel === 'crit')) {
+            base.mutedLevel = parsed.mutedLevel;
+          }
+          return base;
+        } catch (err) {
+          return DEFAULT_STATE();
+        }
+      }
+
+      let lastPersistMs = 0;
+      function saveState(force) {
+        const now = Date.now();
+        if (!force && now - lastPersistMs < 900) return;
+        lastPersistMs = now;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota/privacy errors
+        }
+      }
+
+      // Utility formatting
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return String(mins).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+      }
+
+      function formatClockNow(d) {
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function formatDateTimeNow(d) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}/${mo}/${yyyy} ${formatClockNow(d)}`;
+      }
+
+      function calcRemainingSec(team, barOverride) {
+        const bar = typeof barOverride === 'number' ? barOverride : team.currentBar;
+        const liters = Math.max(0, bar) * Math.max(1, team.bottleL);
+        const lpm = Math.max(1, team.flowLpm);
+        return (liters / lpm) * 60;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function safeVibrate(pattern) {
+        if (!state.sound.vibration) return;
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (err) {}
+      }
+
+      function stopVibrate() {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(0);
+          }
+        } catch (err) {}
+      }
+
+      // Harsh / Piercing Web Audio Alarm Engine
+      const AlarmEngine = (function () {
+        let ctx = null;
+        let masterGain = null;
+        let compressor = null;
+        let peakFilter = null;
+        let hpFilter = null;
+        let shaper = null;
+        let loopTimer = null;
+        let activeLevel = null; // null | 'warn' | 'crit'
+        let activeNodes = [];
+        let tickStep = 0;
+
+        function makeDistortionCurve(amount) {
+          const n = 512;
+          const curve = new Float32Array(n);
+          const k = typeof amount === 'number' ? amount : 50;
+          for (let i = 0; i < n; i++) {
+            const x = (i * 2) / n - 1;
+            curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+          }
+          return curve;
+        }
+
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+
+            shaper = ctx.createWaveShaper();
+            shaper.curve = makeDistortionCurve(65);
+            shaper.oversample = '2x';
+
+            hpFilter = ctx.createBiquadFilter();
+            hpFilter.type = 'highpass';
+            hpFilter.frequency.value = 650;
+
+            peakFilter = ctx.createBiquadFilter();
+            peakFilter.type = 'peaking';
+            peakFilter.frequency.value = 3150;
+            peakFilter.Q.value = 2.2;
+            peakFilter.gain.value = 11;
+
+            compressor = ctx.createDynamicsCompressor();
+            compressor.threshold.value = -12;
+            compressor.knee.value = 6;
+            compressor.ratio.value = 16;
+            compressor.attack.value = 0.002;
+            compressor.release.value = 0.08;
+
+            masterGain = ctx.createGain();
+            masterGain.gain.value = state.sound.volume / 100;
+
+            shaper.connect(hpFilter);
+            hpFilter.connect(peakFilter);
+            peakFilter.connect(compressor);
+            compressor.connect(masterGain);
+            masterGain.connect(ctx.destination);
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          try { ensureContext(); } catch (err) {}
+        }
+
+        function updateVolume() {
+          if (masterGain && ctx) {
+            masterGain.gain.setTargetAtTime(state.sound.volume / 100, ctx.currentTime, 0.02);
+          }
+        }
+
+        function killActiveNodes() {
+          activeNodes.forEach((n) => {
+            try { n.stop(); } catch (e) {}
+            try { n.disconnect(); } catch (e) {}
+          });
+          activeNodes = [];
+        }
+
+        function playBurst(level, profile, step) {
+          const c = ensureContext();
+          if (!c || !shaper) return;
+          updateVolume();
+          const now = c.currentTime;
+          const isCrit = level === 'crit';
+
+          if (profile === 'pass') {
+            // Piercing dual sawtooth sweep (PASS-style siren)
+            const dur = isCrit ? 0.24 : 0.34;
+            const osc1 = c.createOscillator();
+            const osc2 = c.createOscillator();
+            const g = c.createGain();
+            osc1.type = 'sawtooth';
+            osc2.type = 'square';
+
+            const fLow = isCrit ? 1950 : 1500;
+            const fHigh = isCrit ? 3450 : 2850;
+            if (step % 2 === 0) {
+              osc1.frequency.setValueAtTime(fLow, now);
+              osc1.frequency.exponentialRampToValueAtTime(fHigh, now + dur);
+              osc2.frequency.setValueAtTime(fLow * 1.19, now);
+              osc2.frequency.exponentialRampToValueAtTime(fHigh * 1.14, now + dur);
+            } else {
+              osc1.frequency.setValueAtTime(fHigh, now);
+              osc1.frequency.exponentialRampToValueAtTime(fLow, now + dur);
+              osc2.frequency.setValueAtTime(fHigh * 1.14, now);
+              osc2.frequency.exponentialRampToValueAtTime(fLow * 1.19, now + dur);
+            }
+
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.55, now + 0.012);
+            g.gain.setValueAtTime(0.5, now + dur - 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+            osc1.connect(g);
+            osc2.connect(g);
+            g.connect(shaper);
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + dur + 0.02);
+            osc2.stop(now + dur + 0.02);
+            activeNodes.push(osc1, osc2);
+            safeVibrate(isCrit ? [220, 70] : [200, 160]);
+          } else if (profile === 'tritone') {
+            // Maximally dissonant tritone clash ("Devil's interval")
+            const dur = isCrit ? 0.22 : 0.36;
+            const base = step % 2 === 0 ? (isCrit ? 2217 : 1865) : (isCrit ? 2489 : 2093);
+            const osc1 = c.createOscillator();
+            const osc2 = c.createOscillator();
+            const g = c.createGain();
+            osc1.type = 'square';
+            osc2.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(base, now);
+            osc2.frequency.setValueAtTime(base * Math.SQRT2, now);
+
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.52, now + 0.01);
+            g.gain.setValueAtTime(0.48, now + dur - 0.025);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+            osc1.connect(g);
+            osc2.connect(g);
+            g.connect(shaper);
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + dur + 0.02);
+            osc2.stop(now + dur + 0.02);
+            activeNodes.push(osc1, osc2);
+            safeVibrate(isCrit ? [180, 60, 180] : [250, 200]);
+          } else {
+            // Shrilling rapid 3.2 kHz pulses (human hearing sensitivity peak)
+            const count = isCrit ? 3 : 2;
+            const pulseDur = isCrit ? 0.068 : 0.095;
+            const gap = isCrit ? 0.038 : 0.065;
+            for (let i = 0; i < count; i++) {
+              const t0 = now + i * (pulseDur + gap);
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = 'square';
+              const freq = (isCrit ? 3260 : 3020) + (i % 2 === 0 ? 0 : 210);
+              osc.frequency.setValueAtTime(freq, t0);
+              g.gain.setValueAtTime(0.001, t0);
+              g.gain.linearRampToValueAtTime(0.62, t0 + 0.006);
+              g.gain.setValueAtTime(0.58, t0 + pulseDur - 0.012);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + pulseDur);
+              osc.connect(g);
+              g.connect(shaper);
+              osc.start(t0);
+              osc.stop(t0 + pulseDur + 0.015);
+              activeNodes.push(osc);
+            }
+            safeVibrate(isCrit ? [90, 40, 90, 40, 90] : [130, 80, 130]);
+          }
+
+          if (activeNodes.length > 16) {
+            activeNodes = activeNodes.slice(-8);
+          }
+        }
+
+        function start(level) {
+          if (activeLevel === level && loopTimer !== null) return;
+          stop();
+          activeLevel = level;
+          tickStep = 0;
+          const isCrit = level === 'crit';
+          const intervalMs = isCrit ? 300 : 540;
+          playBurst(level, state.sound.profile, tickStep++);
+          loopTimer = setInterval(() => {
+            if (!activeLevel) return;
+            playBurst(activeLevel, state.sound.profile, tickStep++);
+          }, intervalMs);
+        }
+
+        function stop() {
+          activeLevel = null;
+          if (loopTimer !== null) {
+            clearInterval(loopTimer);
+            loopTimer = null;
+          }
+          killActiveNodes();
+          stopVibrate();
+        }
+
+        function getActiveLevel() {
+          return activeLevel;
+        }
+
+        return { unlock, start, stop, updateVolume, getActiveLevel };
+      })();
+
+      // Wake Lock
+      async function syncWakeLock() {
+        const anyRunning = state.teams.some((t) => t.status === 'running');
+        const badge = document.getElementById('wakeBadge');
+        try {
+          if (anyRunning && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+            if (!wakeLockSentinel) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => {
+                wakeLockSentinel = null;
+                updateWakeBadge();
+              });
+            }
+          } else if (!anyRunning && wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (err) {
+          wakeLockSentinel = null;
+        }
+        updateWakeBadge();
+        void badge;
+      }
+
+      function updateWakeBadge() {
+        const anyRunning = state.teams.some((t) => t.status === 'running');
+        const badge = document.getElementById('wakeBadge');
+        if (wakeLockSentinel || anyRunning) {
+          badge.classList.toggle('active', Boolean(wakeLockSentinel));
+          badge.title = wakeLockSentinel ? 'Οθόνη ενεργή (Wake Lock ON)' : 'Wake Lock σε αναμονή';
+        } else {
+          badge.classList.remove('active');
+          badge.title = 'Διατήρηση οθόνης ενεργής';
+        }
+      }
+
+      // History logging
+      function logEvent(team, eventType, label, barOverride) {
+        const now = new Date();
+        const barVal = typeof barOverride === 'number' ? Math.round(barOverride) : Math.round(team.currentBar);
+        state.history.unshift({
+          ts: now.toISOString(),
+          time: formatDateTimeNow(now),
+          team: team.name,
+          names: team.names || '',
+          eventType,
+          label,
+          bottleL: team.bottleL,
+          initialBar: Math.round(team.initialBar),
+          currentBar: barVal,
+          flowLpm: team.flowLpm,
+          elapsed: formatMMSS(team.elapsedSec),
+          remaining: formatMMSS(calcRemainingSec(team, barVal))
+        });
+        if (state.history.length > MAX_HISTORY) {
+          state.history.length = MAX_HISTORY;
+        }
+        saveState(true);
+      }
+
+      // Determine highest active alarm severity across teams
+      function getHighestTeamAlarm() {
+        let highest = null;
+        for (const t of state.teams) {
+          if (t.hasStarted && t.status !== 'idle') {
+            if (t.currentBar <= CRIT_BAR) return 'crit';
+            if (t.currentBar <= WARN_BAR) highest = 'warn';
+          }
+        }
+        return highest;
+      }
+
+      function syncAlarmOutput() {
+        if (testActiveLevel) return; // Let manual test play
+
+        const highest = getHighestTeamAlarm();
+        const muteBtn = document.getElementById('muteBtn');
+
+        if (!highest) {
+          state.mutedLevel = null;
+          AlarmEngine.stop();
+          muteBtn.className = 'mute-btn';
+          muteBtn.textContent = 'ΗΧΟΣ';
+          return;
+        }
+
+        // Auto-break mute when escalating from 100 bar (warn) to 50 bar (crit)
+        if (highest === 'crit' && state.mutedLevel === 'warn') {
+          state.mutedLevel = null;
+        }
+
+        if (state.mutedLevel === highest) {
+          AlarmEngine.stop();
+          muteBtn.className = 'mute-btn silenced';
+          muteBtn.textContent = 'ΣΙΓΑΣΗ';
+        } else {
+          AlarmEngine.start(highest);
+          muteBtn.className = 'mute-btn ringing';
+          muteBtn.textContent = highest === 'crit' ? '🔇 ΣΙΓΑΣΗ 50' : '🔇 ΣΙΓΑΣΗ';
+        }
+      }
+
+      // Physics / Clock tick (wall-clock based, zero drift)
+      function advanceSimulation() {
+        const now = Date.now();
+        let changed = false;
+
+        for (const t of state.teams) {
+          if (t.status !== 'running') continue;
+          if (!t.lastTickMs) {
+            t.lastTickMs = now;
+            continue;
+          }
+          const deltaSec = Math.max(0, (now - t.lastTickMs) / 1000);
+          if (deltaSec <= 0) continue;
+
+          t.lastTickMs = now;
+          t.elapsedSec += deltaSec;
+
+          const litersUsed = (Math.max(1, t.flowLpm) / 60) * deltaSec;
+          const barUsed = litersUsed / Math.max(1, t.bottleL);
+          t.currentBar = Math.max(0, t.currentBar - barUsed);
+          changed = true;
+
+          if (!t.alert50Fired && t.currentBar <= CRIT_BAR) {
+            t.alert50Fired = true;
+            t.alert100Fired = true;
+            if (state.mutedLevel === 'warn') {
+              state.mutedLevel = null; // Force unmute on critical
+            }
+            logEvent(t, 'crit', '50 BAR - ΚΡΙΣΙΜΟ / ΕΦΕΔΡΕΙΑ');
+            showToast(`ΚΡΙΣΙΜΟ: ${t.name} έφτασε στα 50 bar!`);
+            saveState(true);
+          } else if (!t.alert100Fired && t.currentBar <= WARN_BAR) {
+            t.alert100Fired = true;
+            logEvent(t, 'warn', '100 BAR - ΠΡΟΕΙΔΟΠΟΙΗΣΗ / ΕΠΙΣΤΡΟΦΗ');
+            showToast(`ΠΡΟΣΟΧΗ: ${t.name} έφτασε στα 100 bar!`);
+            saveState(true);
+          }
+        }
+
+        if (changed) saveState(false);
+        syncAlarmOutput();
+      }
+
+      // UI Rendering
+      function renderAll() {
+        // Cards
+        state.teams.forEach((t, idx) => {
+          const card = document.getElementById(`card-${idx}`);
+          const namesEl = document.getElementById(`names-${idx}`);
+          const statusEl = document.getElementById(`status-${idx}`);
+          const cdEl = document.getElementById(`countdown-${idx}`);
+          const elapsedEl = document.getElementById(`elapsed-${idx}`);
+          const initialEl = document.getElementById(`initial-${idx}`);
+          const barEl = document.getElementById(`bar-${idx}`);
+          const tabBtn = document.getElementById(`tab-${idx}`);
+          const tabDot = document.getElementById(`dot-${idx}`);
+
+          const displayBar = Math.max(0, Math.round(t.currentBar));
+          const maxScale = Math.max(300, Math.round(t.initialBar));
+          const pct = Math.max(0, Math.min(100, Math.round((t.currentBar / maxScale) * 100)));
+          const remSec = calcRemainingSec(t);
+
+          const isWarn = t.hasStarted && t.currentBar <= WARN_BAR && t.currentBar > CRIT_BAR;
+          const isCrit = t.hasStarted && t.currentBar <= CRIT_BAR;
+
+          card.classList.toggle('selected', state.selectedTeam === idx);
+          card.classList.toggle('state-warn', isWarn);
+          card.classList.toggle('state-crit', isCrit);
+
+          tabBtn.classList.toggle('active', state.selectedTeam === idx);
+          tabDot.className = 'tab-dot';
+          if (isCrit) tabDot.classList.add('crit');
+          else if (isWarn) tabDot.classList.add('warn');
+          else if (t.status === 'running') tabDot.classList.add('running');
+
+          namesEl.textContent = t.names ? `· ${t.names}` : '';
+
+          statusEl.className = 'status-pill';
+          if (t.status === 'idle') {
+            statusEl.textContent = 'ΑΝΑΜΟΝΗ';
+          } else if (isCrit) {
+            statusEl.textContent = '50 BAR!';
+            statusEl.classList.add('crit');
+          } else if (isWarn) {
+            statusEl.textContent = '100 BAR';
+            statusEl.classList.add('warn');
+          } else if (t.status === 'paused') {
+            statusEl.textContent = 'ΠΑΥΣΗ';
+            statusEl.classList.add('paused');
+          } else {
+            statusEl.textContent = 'ΕΝΕΡΓΗ';
+            statusEl.classList.add('running');
+          }
+
+          cdEl.textContent = formatMMSS(remSec);
+          cdEl.className = 'countdown';
+          if (t.status === 'idle') cdEl.classList.add('idle');
+          else if (isCrit) cdEl.classList.add('crit');
+          else if (isWarn) cdEl.classList.add('warn');
+
+          elapsedEl.textContent = formatMMSS(t.elapsedSec);
+          initialEl.textContent = `${Math.round(t.hasStarted ? t.initialBar : t.currentBar)} bar`;
+
+          let fillColor = '#16a34a';
+          if (t.currentBar <= CRIT_BAR) fillColor = '#dc2626';
+          else if (t.currentBar <= WARN_BAR) fillColor = '#d97706';
+
+          barEl.style.background = `linear-gradient(to right, ${fillColor} ${pct}%, #1a2433 ${pct}%)`;
+          barEl.textContent = `${displayBar} bar (${pct}%)`;
+        });
+
+        // Selected Team Controls
+        const sel = state.teams[state.selectedTeam];
+        const isLocked = sel.status === 'running';
+
+        const inputNames = document.getElementById('inputNames');
+        if (document.activeElement !== inputNames) {
+          inputNames.value = sel.names;
+        }
+
+        const inputBottle = document.getElementById('inputBottle');
+        const inputPressure = document.getElementById('inputPressure');
+        const inputFlow = document.getElementById('inputFlow');
+
+        if (document.activeElement !== inputBottle) inputBottle.value = Math.round(sel.bottleL);
+        if (document.activeElement !== inputPressure) inputPressure.value = Math.round(sel.currentBar);
+        if (document.activeElement !== inputFlow) inputFlow.value = Math.round(sel.flowLpm);
+
+        inputBottle.disabled = isLocked;
+        inputPressure.disabled = isLocked;
+        inputFlow.disabled = isLocked;
+
+        document.getElementById('boxBottle').classList.toggle('locked', isLocked);
+        document.getElementById('boxPressure').classList.toggle('locked', isLocked);
+        document.getElementById('boxFlow').classList.toggle('locked', isLocked);
+
+        document.querySelectorAll('.step-btn').forEach((btn) => {
+          btn.disabled = isLocked;
+        });
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const val = Number(btn.dataset.preset);
+          btn.disabled = isLocked;
+          btn.classList.toggle('active', Math.round(sel.flowLpm) === val);
+        });
+
+        const btnStart = document.getElementById('btnStart');
+        const btnPause = document.getElementById('btnPause');
+        const btnReset = document.getElementById('btnReset');
+
+        btnStart.disabled = sel.status === 'running';
+        btnStart.textContent = sel.status === 'paused' ? 'ΣΥΝΕΧΕΙΑ' : 'ΕΝΑΡΞΗ';
+        btnPause.disabled = sel.status !== 'running';
+        btnReset.disabled = false;
+
+        // Clock
+        document.getElementById('liveClock').textContent = formatClockNow(new Date());
+      }
+
+      // Modals helpers
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+        if (id === 'soundModal') stopSoundTest();
+      }
+
+      function openConfirm(title, message, okLabel, okClass, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        const okBtn = document.getElementById('confirmOk');
+        okBtn.textContent = okLabel;
+        okBtn.className = `act-btn ${okClass || 'btn-reset'}`;
+        confirmCallback = onConfirm;
+        openModal('confirmModal');
+      }
+
+      // Stepper value adjuster (strictly +/-1)
+      function adjustParam(field, delta) {
+        const sel = state.teams[state.selectedTeam];
+        if (sel.status === 'running') return;
+        AlarmEngine.unlock();
+
+        if (field === 'bottleL') {
+          sel.bottleL = Math.max(1, Math.min(20, Math.round(sel.bottleL) + delta));
+        } else if (field === 'currentBar') {
+          sel.currentBar = Math.max(0, Math.min(400, Math.round(sel.currentBar) + delta));
+          if (!sel.hasStarted) sel.initialBar = sel.currentBar;
+        } else if (field === 'flowLpm') {
+          sel.flowLpm = Math.max(10, Math.min(150, Math.round(sel.flowLpm) + delta));
+        }
+        saveState(true);
+        renderAll();
+      }
+
+      // Direct numeric input binding
+      function bindNumericInput(id, field, min, max) {
+        const el = document.getElementById(id);
+        el.addEventListener('change', () => {
+          const sel = state.teams[state.selectedTeam];
+          if (sel.status === 'running') return;
+          const v = parseInt(el.value, 10);
+          if (Number.isNaN(v)) {
+            renderAll();
+            return;
+          }
+          const clamped = Math.max(min, Math.min(max, v));
+          sel[field] = clamped;
+          if (field === 'currentBar' && !sel.hasStarted) sel.initialBar = clamped;
+          saveState(true);
+          renderAll();
+        });
+      }
+
+      // Team actions
+      function startSelectedTeam() {
+        AlarmEngine.unlock();
+        const t = state.teams[state.selectedTeam];
+        if (t.status === 'running') return;
+
+        const resuming = t.status === 'paused';
+        if (!t.hasStarted) {
+          t.initialBar = Math.round(t.currentBar);
+          t.currentBar = t.initialBar;
+          t.hasStarted = true;
+          t.elapsedSec = 0;
+          t.alert100Fired = false;
+          t.alert50Fired = false;
+        }
+        t.status = 'running';
+        t.lastTickMs = Date.now();
+
+        logEvent(t, 'ok', resuming ? 'ΣΥΝΕΧΕΙΑ' : 'ΕΝΑΡΞΗ');
+
+        // Immediate threshold check if started at <= 100 or <= 50 bar
+        if (!t.alert50Fired && t.currentBar <= CRIT_BAR) {
+          t.alert50Fired = true;
+          t.alert100Fired = true;
+          state.mutedLevel = null;
+          logEvent(t, 'crit', '50 BAR - ΚΡΙΣΙΜΟ / ΕΦΕΔΡΕΙΑ');
+        } else if (!t.alert100Fired && t.currentBar <= WARN_BAR) {
+          t.alert100Fired = true;
+          logEvent(t, 'warn', '100 BAR - ΠΡΟΕΙΔΟΠΟΙΗΣΗ / ΕΠΙΣΤΡΟΦΗ');
+        }
+
+        saveState(true);
+        syncWakeLock();
+        syncAlarmOutput();
+        renderAll();
+      }
+
+      function pauseSelectedTeam() {
+        const t = state.teams[state.selectedTeam];
+        if (t.status !== 'running') return;
+        openConfirm(
+          'ΕΠΙΒΕΒΑΙΩΣΗ ΠΑΥΣΗΣ',
+          `Θέλετε σίγουρα να κάνετε παύση στην ${t.name};`,
+          'ΕΠΙΒΕΒΑΙΩΣΗ ΠΑΥΣΗΣ',
+          'btn-pause',
+          () => {
+            advanceSimulation();
+            t.status = 'paused';
+            t.lastTickMs = 0;
+            logEvent(t, 'info', 'ΠΑΥΣΗ');
+            saveState(true);
+            syncWakeLock();
+            syncAlarmOutput();
+            renderAll();
+          }
+        );
+      }
+
+      function resetTeam(t) {
+        if (t.hasStarted) {
+          logEvent(t, 'info', 'RESET / ΛΗΞΗ');
+        }
+        t.status = 'idle';
+        t.hasStarted = false;
+        t.elapsedSec = 0;
+        t.lastTickMs = 0;
+        t.currentBar = 300;
+        t.initialBar = 300;
+        t.alert100Fired = false;
+        t.alert50Fired = false;
+        saveState(true);
+        syncWakeLock();
+        syncAlarmOutput();
+        renderAll();
+      }
+
+      function resetSelectedTeam() {
+        const t = state.teams[state.selectedTeam];
+        if (t.status !== 'idle' || t.hasStarted || t.elapsedSec > 0) {
+          openConfirm(
+            'ΕΠΙΒΕΒΑΙΩΣΗ RESET',
+            `Θέλετε σίγουρα να μηδενίσετε την ${t.name}; Ο τρέχων χρόνος χρήσης θα χαθεί.`,
+            'ΜΗΔΕΝΙΣΜΟΣ (RESET)',
+            'btn-reset',
+            () => resetTeam(t)
+          );
+        } else {
+          resetTeam(t);
+        }
+      }
+
+      // Check-in modal
+      function openCheckin(idx) {
+        AlarmEngine.unlock();
+        advanceSimulation();
+        checkinTeamIdx = idx;
+        const t = state.teams[idx];
+        checkinBarVal = Math.max(0, Math.min(400, Math.round(t.currentBar)));
+        document.getElementById('checkinTitle').textContent = `CHECK-IN · ${t.name}`;
+        updateCheckinDisplay();
+        openModal('checkinModal');
+      }
+
+      function updateCheckinDisplay() {
+        const t = state.teams[checkinTeamIdx];
+        document.getElementById('checkinValue').textContent = `${checkinBarVal} bar`;
+        const newRem = formatMMSS(calcRemainingSec(t, checkinBarVal));
+        document.getElementById('checkinInfo').textContent =
+          `Υπολογιζόμενος υπόλοιπος χρόνος: ${newRem} (η αρχική πίεση ${Math.round(t.initialBar)} bar και ο χρόνος χρήσης δεν αλλάζουν).`;
+      }
+
+      function applyCheckin() {
+        const t = state.teams[checkinTeamIdx];
+        const oldBar = Math.round(t.currentBar);
+        t.currentBar = checkinBarVal;
+        if (!t.hasStarted) {
+          t.initialBar = checkinBarVal;
+        } else {
+          if (checkinBarVal > WARN_BAR) {
+            t.alert100Fired = false;
+            t.alert50Fired = false;
+          } else if (checkinBarVal > CRIT_BAR) {
+            t.alert50Fired = false;
+            if (!t.alert100Fired) {
+              t.alert100Fired = true;
+            }
+          } else {
+            if (!t.alert50Fired) {
+              t.alert50Fired = true;
+              t.alert100Fired = true;
+              if (state.mutedLevel === 'warn') state.mutedLevel = null;
+            }
+          }
+        }
+        logEvent(t, 'ci', `CHECK-IN (${oldBar} → ${checkinBarVal} bar)`, checkinBarVal);
+        saveState(true);
+        syncAlarmOutput();
+        renderAll();
+        closeModal('checkinModal');
+        showToast(`${t.name}: Συγχρονίστηκε στα ${checkinBarVal} bar`);
+      }
+
+      // History rendering
+      function renderHistory() {
+        const box = document.getElementById('historyContainer');
+        if (!state.history.length) {
+          box.innerHTML = '<div class="history-empty">Δεν υπάρχουν καταγεγραμμένα συμβάντα ακόμα.</div>';
+          return;
+        }
+        const list = document.createElement('div');
+        list.className = 'history-list';
+        state.history.forEach((h) => {
+          const item = document.createElement('div');
+          item.className = 'hist-item';
+
+          const top = document.createElement('div');
+          top.className = 'hist-top';
+          const left = document.createElement('span');
+          left.textContent = `${h.team} · ${h.label}`;
+          if (h.eventType === 'warn') left.className = 'hist-evt-warn';
+          else if (h.eventType === 'crit') left.className = 'hist-evt-crit';
+          else if (h.eventType === 'ok') left.className = 'hist-evt-ok';
+          else if (h.eventType === 'ci') left.className = 'hist-evt-ci';
+
+          const right = document.createElement('span');
+          right.style.color = '#94a3b8';
+          right.style.fontWeight = '600';
+          right.textContent = h.time;
+
+          top.appendChild(left);
+          top.appendChild(right);
+
+          const sub = document.createElement('div');
+          sub.className = 'hist-sub';
+          const namePart = h.names ? ` | ${h.names}` : '';
+          sub.textContent = `Αρχική: ${h.initialBar} bar | Τρέχουσα: ${h.currentBar} bar | Φιάλη: ${h.bottleL}L | Ροή: ${h.flowLpm} L/min | Χρήση: ${h.elapsed} | Υπόλ.: ${h.remaining}${namePart}`;
+
+          item.appendChild(top);
+          item.appendChild(sub);
+          list.appendChild(item);
+        });
+        box.innerHTML = '';
+        box.appendChild(list);
+      }
+
+      // CSV Export (UTF-8 BOM + semicolon separator for Greek Excel)
+      function exportCsv() {
+        if (!state.history.length) {
+          showToast('Δεν υπάρχει ιστορικό για εξαγωγή.');
+          return;
+        }
+        const headers = [
+          'Ημερομηνία / Ώρα',
+          'Ομάδα',
+          'Ονόματα',
+          'Συμβάν',
+          'Φιάλη (L)',
+          'Αρχική Πίεση (bar)',
+          'Τρέχουσα Πίεση (bar)',
+          'Ροή (L/min)',
+          'Χρόνος Χρήσης',
+          'Υπόλοιπος Χρόνος'
+        ];
+        const escapeCell = (val) => {
+          const s = String(val == null ? '' : val).replace(/"/g, '""');
+          return `"${s}"`;
+        };
+        const rows = [headers.map(escapeCell).join(';')];
+        state.history.forEach((h) => {
+          rows.push([
+            h.time,
+            h.team,
+            h.names,
+            h.label,
+            h.bottleL,
+            h.initialBar,
+            h.currentBar,
+            h.flowLpm,
+            h.elapsed,
+            h.remaining
+          ].map(escapeCell).join(';'));
+        });
+
+        const csvContent = '\uFEFF' + rows.join('\r\n');
+        try {
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const d = new Date();
+          const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+          a.href = url;
+          a.download = `breath_history_${stamp}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Η εξαγωγή Excel (.csv) ολοκληρώθηκε.');
+        } catch (err) {
+          showToast('Αδυναμία εξαγωγής σε αυτό το περιβάλλον.');
+        }
+      }
+
+      // Sound modal logic
+      function renderSoundModal() {
+        document.querySelectorAll('.profile-item').forEach((btn) => {
+          const isSel = btn.dataset.profile === state.sound.profile;
+          btn.classList.toggle('selected', isSel);
+          btn.querySelector('.profile-check').textContent = isSel ? '✓' : '';
+        });
+        document.getElementById('volumeSlider').value = state.sound.volume;
+        document.getElementById('volumeVal').textContent = `${state.sound.volume}%`;
+        const vibBtn = document.getElementById('vibToggle');
+        vibBtn.classList.toggle('on', state.sound.vibration);
+        vibBtn.textContent = state.sound.vibration ? 'ΕΝΕΡΓΗ' : 'ΑΝΕΝΕΡΓΗ';
+
+        const warnBtn = document.getElementById('testWarnBtn');
+        const critBtn = document.getElementById('testCritBtn');
+        warnBtn.classList.toggle('active', testActiveLevel === 'warn');
+        critBtn.classList.toggle('active', testActiveLevel === 'crit');
+        warnBtn.textContent = testActiveLevel === 'warn' ? 'ΣΤΟΠ ΗΧΟΥ' : 'ΔΟΚΙΜΗ 100 BAR';
+        critBtn.textContent = testActiveLevel === 'crit' ? 'ΣΤΟΠ ΗΧΟΥ' : 'ΔΟΚΙΜΗ 50 BAR';
+      }
+
+      function stopSoundTest() {
+        clearTimeout(testStopTimer);
+        testStopTimer = null;
+        testActiveLevel = null;
+        AlarmEngine.stop();
+        syncAlarmOutput();
+        renderSoundModal();
+      }
+
+      function toggleSoundTest(level) {
+        AlarmEngine.unlock();
+        if (testActiveLevel === level) {
+          stopSoundTest();
+          return;
+        }
+        clearTimeout(testStopTimer);
+        testActiveLevel = level;
+        AlarmEngine.start(level);
+        renderSoundModal();
+        testStopTimer = setTimeout(() => {
+          stopSoundTest();
+        }, 4000);
+      }
+
+      // Hold-to-repeat helper for steppers
+      function bindStepper(btn) {
+        let holdTimer = null;
+        let repeatTimer = null;
+        const field = btn.dataset.step;
+        const dir = Number(btn.dataset.dir);
+
+        const stopHold = () => {
+          clearTimeout(holdTimer);
+          clearInterval(repeatTimer);
+          holdTimer = null;
+          repeatTimer = null;
+        };
+
+        btn.addEventListener('pointerdown', (e) => {
+          if (btn.disabled) return;
+          e.preventDefault();
+          adjustParam(field, dir);
+          holdTimer = setTimeout(() => {
+            repeatTimer = setInterval(() => {
+              if (btn.disabled) {
+                stopHold();
+                return;
+              }
+              adjustParam(field, dir);
+            }, 75);
+          }, 400);
+        });
+
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => {
+          btn.addEventListener(ev, stopHold);
+        });
+      }
+
+      // Wire events
+      document.querySelectorAll('.team-card').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.checkin-btn')) return;
+          AlarmEngine.unlock();
+          state.selectedTeam = Number(card.dataset.team);
+          saveState(false);
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AlarmEngine.unlock();
+          state.selectedTeam = Number(btn.dataset.select);
+          saveState(false);
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.checkin-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCheckin(Number(btn.dataset.checkin));
+        });
+      });
+
+      document.getElementById('inputNames').addEventListener('input', (e) => {
+        state.teams[state.selectedTeam].names = e.target.value;
+        saveState(false);
+        renderAll();
+      });
+
+      document.querySelectorAll('.step-btn').forEach(bindStepper);
+      bindNumericInput('inputBottle', 'bottleL', 1, 20);
+      bindNumericInput('inputPressure', 'currentBar', 0, 400);
+      bindNumericInput('inputFlow', 'flowLpm', 10, 150);
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sel = state.teams[state.selectedTeam];
+          if (sel.status === 'running') return;
+          AlarmEngine.unlock();
+          sel.flowLpm = Number(btn.dataset.preset);
+          saveState(true);
+          renderAll();
+        });
+      });
+
+      document.getElementById('btnStart').addEventListener('click', startSelectedTeam);
+      document.getElementById('btnPause').addEventListener('click', pauseSelectedTeam);
+      document.getElementById('btnReset').addEventListener('click', resetSelectedTeam);
+
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        AlarmEngine.unlock();
+        const highest = getHighestTeamAlarm();
+        if (!highest) {
+          openModal('soundModal');
+          renderSoundModal();
+          return;
+        }
+        state.mutedLevel = state.mutedLevel === highest ? null : highest;
+        saveState(true);
+        syncAlarmOutput();
+      });
+
+      document.getElementById('btnHistory').addEventListener('click', () => {
+        renderHistory();
+        openModal('historyModal');
+      });
+
+      document.getElementById('btnExport').addEventListener('click', exportCsv);
+
+      document.getElementById('btnSound').addEventListener('click', () => {
+        AlarmEngine.unlock();
+        renderSoundModal();
+        openModal('soundModal');
+      });
+
+      document.getElementById('historyClearBtn').addEventListener('click', () => {
+        if (!state.history.length) return;
+        openConfirm(
+          'ΕΚΚΑΘΑΡΙΣΗ ΙΣΤΟΡΙΚΟΥ',
+          'Θέλετε σίγουρα να διαγραφούν όλες οι εγγραφές του ιστορικού;',
+          'ΔΙΑΓΡΑΦΗ',
+          'btn-reset',
+          () => {
+            state.history = [];
+            saveState(true);
+            renderHistory();
+            showToast('Το ιστορικό διαγράφηκε.');
+          }
+        );
+      });
+
+      // Confirm modal actions
+      document.getElementById('confirmCancel').addEventListener('click', () => {
+        confirmCallback = null;
+        closeModal('confirmModal');
+      });
+
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        closeModal('confirmModal');
+        if (typeof cb === 'function') cb();
+      });
+
+      // Check-in modal buttons
+      document.querySelectorAll('.ci-step').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.dataset.ci);
+          checkinBarVal = Math.max(0, Math.min(400, checkinBarVal + delta));
+          updateCheckinDisplay();
+        });
+      });
+
+      document.getElementById('checkinApply').addEventListener('click', applyCheckin);
+
+      // Sound modal buttons
+      document.querySelectorAll('.profile-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sound.profile = btn.dataset.profile;
+          saveState(true);
+          renderSoundModal();
+        });
+      });
+
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        state.sound.volume = Number(e.target.value);
+        document.getElementById('volumeVal').textContent = `${state.sound.volume}%`;
+        AlarmEngine.updateVolume();
+        saveState(false);
+      });
+
+      document.getElementById('vibToggle').addEventListener('click', () => {
+        state.sound.vibration = !state.sound.vibration;
+        saveState(true);
+        renderSoundModal();
+        if (state.sound.vibration) safeVibrate(80);
+      });
+
+      document.getElementById('testWarnBtn').addEventListener('click', () => toggleSoundTest('warn'));
+      document.getElementById('testCritBtn').addEventListener('click', () => toggleSoundTest('crit'));
+
+      // Close buttons & backdrop clicks
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+        bd.addEventListener('click', (e) => {
+          if (e.target === bd) closeModal(bd.id);
+        });
+      });
+
+      // Unlock Web Audio on first user interaction anywhere
+      document.addEventListener('pointerdown', () => AlarmEngine.unlock(), { once: true, passive: true });
+
+      // Visibility & lifecycle handling
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          advanceSimulation();
+          syncWakeLock();
+          renderAll();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        saveState(true);
+      });
+
+      // Register Service Worker for offline PWA support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        });
+      }
+
+      // Main startup & loop
+      advanceSimulation();
+      syncWakeLock();
+      renderAll();
+
+      setInterval(() => {
+        advanceSimulation();
+        renderAll();
+      }, 250);
+    })();
+  </script>
+</body>
+</html>
